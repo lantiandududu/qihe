@@ -116,7 +116,7 @@ struct GeneratedContractEditorView: View {
     /// 占位符 token 视图
     private func placeholderTokenView(segment: DocumentSegment, name: String) -> some View {
         let filledValue = fieldValues[name]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isFilled = (filledValue != nil && !filledValue!.isEmpty)
+        let isFilled = filledValue?.isEmpty == false
 
         return Button {
             selectedSegment = segment

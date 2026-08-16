@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 @MainActor
 final class AuthStore: ObservableObject {
@@ -6,16 +7,6 @@ final class AuthStore: ObservableObject {
     @Published private(set) var status: AuthStatus = .signedOut
     @Published var isSubmitting = false
     @Published var message: String?
-
-    /// 任务五：验证码登录
-    @Published var showVerificationCode = false
-    @Published var verificationCode = ""
-    @Published var codeCountdown = 0
-    @Published var isSendingCode = false
-    private var countdownTimer: Timer?
-
-    /// 任务五：是否显示旧密码登录入口（默认隐藏）
-    @Published var showPasswordLogin = false
 
     private let apiClient: APIClient
     private let sessionStorage: AuthSessionStorage
@@ -31,9 +22,6 @@ final class AuthStore: ObservableObject {
     func switchMode(_ mode: AuthMode) {
         self.mode = mode
         message = nil
-        showVerificationCode = false
-        verificationCode = ""
-        stopCountdown()
     }
 
     func submit(emailOrPhone: String, password: String, displayName: String?) async {
@@ -72,85 +60,15 @@ final class AuthStore: ObservableObject {
             case .register:
                 session = try await apiClient.register(email: account, password: password, displayName: displayName)
             }
-            sessionStorage.save(session)
+            guard sessionStorage.save(session) else {
+                message = "登录成功，但系统无法安全保存登录状态，请稍后重试。"
+                return
+            }
             status = .signedIn(session.user)
             message = mode == .register ? "注册成功，已登录。" : "登录成功。"
         } catch {
             message = error.qiheDisplayMessage
         }
-    }
-
-    // MARK: - 验证码登录（任务五）
-
-    /// 发送邮箱验证码
-    func sendVerificationCode(email: String) async {
-        let account = email.trimmedForInput.lowercased()
-        guard account.contains("@"), !account.isEmpty else {
-            message = "请输入有效的邮箱地址。"
-            return
-        }
-
-        guard codeCountdown <= 0 else { return }
-
-        isSendingCode = true
-        message = nil
-        defer { isSendingCode = false }
-
-        do {
-            try await apiClient.sendVerificationCode(email: account)
-            showVerificationCode = true
-            verificationCode = ""
-            startCountdown()
-            message = "验证码已发送，请查收邮箱。"
-        } catch {
-            message = error.qiheDisplayMessage
-        }
-    }
-
-    /// 验证码登录
-    func verifyCode(email: String, code: String) async {
-        let account = email.trimmedForInput.lowercased()
-        let code = code.trimmedForInput
-
-        guard !account.isEmpty, code.count >= 6 else {
-            message = "请输入邮箱和 6 位验证码。"
-            return
-        }
-
-        isSubmitting = true
-        message = nil
-        defer { isSubmitting = false }
-
-        do {
-            let session = try await apiClient.verifyCode(email: account, code: code)
-            sessionStorage.save(session)
-            status = .signedIn(session.user)
-            message = "登录成功。"
-            stopCountdown()
-        } catch {
-            message = error.qiheDisplayMessage
-        }
-    }
-
-    private func startCountdown() {
-        stopCountdown()
-        codeCountdown = 60
-        countdownTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                if self.codeCountdown > 0 {
-                    self.codeCountdown -= 1
-                } else {
-                    self.stopCountdown()
-                }
-            }
-        }
-    }
-
-    private func stopCountdown() {
-        countdownTimer?.invalidate()
-        countdownTimer = nil
-        codeCountdown = 0
     }
 
     func signOut() {
@@ -214,10 +132,21 @@ final class AuthSessionStorage: @unchecked Sendable {
     static let shared = AuthSessionStorage()
 
     private let defaults: UserDefaults
-    private let key = "qihe.auth.session"
+    private let service: String
+    private let account = "lanqi.auth.session.v1"
+    // Previous builds stored the session in UserDefaults. It is read once only for
+    // migration, then removed so bearer tokens live in the iOS Keychain.
+    private let legacyDefaultsKeys = [
+        "qihe.auth.session",
+        "lantian-law.auth.session.v1",
+    ]
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        service: String = Bundle.main.bundleIdentifier ?? "top.lantian.law"
+    ) {
         self.defaults = defaults
+        self.service = service
     }
 
     var accessToken: String? {
@@ -225,20 +154,76 @@ final class AuthSessionStorage: @unchecked Sendable {
     }
 
     func load() -> AuthSession? {
-        guard let data = defaults.data(forKey: key) else {
+        if let data = keychainData() {
+            return try? JSONDecoder().decode(AuthSession.self, from: data)
+        }
+
+        guard let legacyData = legacyDefaultsKeys.lazy.compactMap({ self.defaults.data(forKey: $0) }).first,
+              let session = try? JSONDecoder().decode(AuthSession.self, from: legacyData) else {
             return nil
         }
-        return try? JSONDecoder().decode(AuthSession.self, from: data)
+
+        let migrated = save(session)
+        clearLegacyDefaults()
+        return migrated ? session : nil
     }
 
-    func save(_ session: AuthSession) {
+    @discardableResult
+    func save(_ session: AuthSession) -> Bool {
         guard let data = try? JSONEncoder().encode(session) else {
-            return
+            return false
         }
-        defaults.set(data, forKey: key)
+
+        let query = baseQuery()
+        let attributes: [CFString: Any] = [kSecValueData: data]
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecSuccess {
+            clearLegacyDefaults()
+            return true
+        }
+        guard updateStatus == errSecItemNotFound else {
+            return false
+        }
+
+        var item = query
+        item[kSecValueData] = data
+        item[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let addStatus = SecItemAdd(item as CFDictionary, nil)
+        if addStatus == errSecSuccess {
+            clearLegacyDefaults()
+            return true
+        }
+        return false
     }
 
     func clear() {
-        defaults.removeObject(forKey: key)
+        SecItemDelete(baseQuery() as CFDictionary)
+        clearLegacyDefaults()
+    }
+
+    private func keychainData() -> Data? {
+        var query = baseQuery()
+        query[kSecReturnData] = true
+        query[kSecMatchLimit] = kSecMatchLimitOne
+
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else {
+            return nil
+        }
+        return result as? Data
+    }
+
+    private func baseQuery() -> [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: service,
+            kSecAttrAccount: account,
+        ]
+    }
+
+    private func clearLegacyDefaults() {
+        for key in legacyDefaultsKeys {
+            defaults.removeObject(forKey: key)
+        }
     }
 }

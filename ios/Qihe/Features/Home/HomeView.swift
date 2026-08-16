@@ -87,14 +87,14 @@ struct HomeView: View {
             HStack(spacing: 10) {
                 QiheLogoMark(size: 36)
 
-                Text("契合")
+                Text("岚契")
                     .font(QiheFont.h2(size: 21, weight: .bold))
                     .tracking(2)
                     .foregroundStyle(HomeReferenceStyle.ink)
                     .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("契合")
+            .accessibilityLabel("岚契")
 
             Spacer(minLength: 12)
 
@@ -172,7 +172,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 166, alignment: .topLeading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("专属法务助手小契。拟合同、审风险，一句话就够了。专业严谨、全程加密。")
+        .accessibilityLabel("专属法务助手小岚。拟合同、审风险，一句话就够了。专业严谨、全程加密。")
     }
 
     private var coreActions: some View {
@@ -270,7 +270,7 @@ struct HomeView: View {
 
     private var capabilityMatrix: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HomeSectionTitle(title: "契合能帮你做什么")
+            HomeSectionTitle(title: "岚契能帮你做什么")
 
             LazyVGrid(columns: capabilityColumns, spacing: 0) {
                 HomeCapabilityCell(
@@ -805,7 +805,7 @@ private struct HomeAssistantMascot: View {
                 .shadow(color: HomeReferenceStyle.blue.opacity(0.38), radius: 4)
                 .offset(x: 37, y: 33)
 
-            Text("你好，我是小契~")
+            Text("你好，我是小岚~")
                 .font(QiheFont.caption(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color(hex: 0x1E40AF))
                 .lineLimit(1)

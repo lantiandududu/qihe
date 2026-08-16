@@ -1,6 +1,6 @@
-# 契合
+# 岚契
 
-`契合` 是一款面向 iPhone 的 AI 合同审查与合同生成助手。
+`岚契` 是一款面向 iPhone 的 AI 合同审查与合同生成助手。
 
 当前仓库就是正式主线：FastAPI 后端 + SwiftUI iOS App，已经具备合同审查、合同生成、文件上传解析、Word 导出和本地历史等 MVP 闭环。
 
@@ -49,9 +49,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
   build
 ```
 
-真实模型密钥、cookie、API key 只放本地环境文件，不要提交到仓库。
+真实模型密钥、cookie、API key 和生产服务器地址只放本地环境或构建参数，不要提交到仓库。
 
-iOS App 默认连接正式后端 `https://api.qihe1.xyz`。本地联调时可在 Xcode Scheme 或运行环境里把 `QIHE_API_BASE_URL` 临时覆盖为 `http://127.0.0.1:8010`。更多 iOS 运行配置见 [ios/README.md](ios/README.md)。
+公开源码默认使用不可访问的 `https://api.example.invalid`，不会连接作者的正式服务器。开发者需要通过 `QIHE_API_BASE_URL` 注入自己的后端地址；本地联调可设为 `http://127.0.0.1:8010`。生产环境还会校验服务端账号白名单，公开源码本身不能调用作者的 AI 额度。更多配置见 [ios/README.md](ios/README.md) 和 [backend/README.md](backend/README.md)。
 
 ## 协作入口
 

@@ -230,11 +230,28 @@ final class RevisionStore: ObservableObject {
     }
 
     private static func makeContainer() -> ModelContainer {
+        let schema = Schema([StoredRevision.self])
+        let configuration = ModelConfiguration(
+            "LantianLawRevisions",
+            schema: schema,
+            url: storeURL,
+            cloudKitDatabase: .none
+        )
+
         do {
-            return try ModelContainer(for: StoredRevision.self)
+            return try ModelContainer(for: schema, configurations: [configuration])
         } catch {
+            #if DEBUG
+            print("RevisionStore persistent container failed: \(error)")
+            #endif
             let config = ModelConfiguration(isStoredInMemoryOnly: true)
             return try! ModelContainer(for: StoredRevision.self, configurations: config)
         }
+    }
+
+    private static var storeURL: URL {
+        FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LantianLawRevisions-v1.store")
     }
 }

@@ -4,7 +4,6 @@ import SwiftUI
 struct ProfileView: View {
     @EnvironmentObject private var authStore: AuthStore
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var formControlMinHeight: CGFloat = 46
     @State private var emailOrPhone = ""
     @State private var password = ""
@@ -69,7 +68,7 @@ struct ProfileView: View {
             )
             .shadow(color: QiheColor.shadowBlue, radius: 22, x: 0, y: 10)
 
-            Text("契合")
+            Text("岚契")
                 .font(QiheFont.body(size: 27, weight: .bold))
                 .foregroundStyle(QiheColor.ink)
                 .tracking(7)
@@ -462,229 +461,7 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: - 验证码登录（任务五）
-
     private var signedOutContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 主流程：邮箱验证码登录
-            VStack(alignment: .leading, spacing: 14) {
-                Text("邮箱验证码登录")
-                    .font(QiheFont.body(size: 17, weight: .bold))
-                    .foregroundStyle(QiheColor.ink)
-
-                // Step 1: 邮箱输入
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("邮箱")
-                        .font(QiheFont.caption(size: 13, weight: .semibold))
-                        .foregroundStyle(QiheColor.inkSoft)
-
-                    emailFieldLayout {
-                        TextField("请输入邮箱地址", text: $emailOrPhone)
-                            .keyboardType(.emailAddress)
-                            .autocapitalization(.none)
-                            .autocorrectionDisabled()
-                            .focused($focusedField, equals: .account)
-                            .font(QiheFont.body(size: 14))
-                            .foregroundStyle(QiheColor.ink)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: formControlMinHeight)
-                            .background(QiheColor.neutral0)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(QiheColor.lineStrong.opacity(0.62), lineWidth: 1)
-                            )
-
-                        Button {
-                            focusedField = nil
-                            QiheKeyboard.dismiss()
-                            Task {
-                                await authStore.sendVerificationCode(email: emailOrPhone)
-                            }
-                        } label: {
-                            Group {
-                                if authStore.isSendingCode {
-                                    ProgressView()
-                                        .progressViewStyle(.circular)
-                                        .tint(.white)
-                                        .scaleEffect(0.8)
-                                } else if authStore.codeCountdown > 0 {
-                                    Text("\(authStore.codeCountdown)s")
-                                        .font(QiheFont.body(size: 14, weight: .semibold))
-                                } else {
-                                    Text("发送验证码")
-                                        .font(QiheFont.body(size: 13, weight: .semibold))
-                                }
-                            }
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 102)
-                            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
-                            .frame(minHeight: formControlMinHeight)
-                            .background(sendCodeButtonBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        }
-                        .disabled(isSendCodeDisabled)
-                    }
-                }
-
-                // Step 2: 验证码输入（发送后显示）
-                if authStore.showVerificationCode {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("验证码")
-                            .font(QiheFont.caption(size: 13, weight: .semibold))
-                            .foregroundStyle(QiheColor.inkSoft)
-
-                        TextField("请输入 6 位验证码", text: $authStore.verificationCode)
-                            .keyboardType(.numberPad)
-                            .focused($focusedField, equals: .password)
-                            .font(QiheFont.body(size: 14))
-                            .foregroundStyle(QiheColor.ink)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: formControlMinHeight)
-                            .background(QiheColor.neutral0)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(QiheColor.lineStrong.opacity(0.62), lineWidth: 1)
-                            )
-                            .onChange(of: authStore.verificationCode) { _, newValue in
-                                let normalizedCode = String(
-                                    newValue.filter { "0123456789".contains($0) }.prefix(6)
-                                )
-                                if normalizedCode != newValue {
-                                    authStore.verificationCode = normalizedCode
-                                }
-                            }
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
-                if let message = authStore.message {
-                    statusMessage(message)
-                }
-
-                // 登录按钮
-                ProfileActionButton(
-                    title: "登录",
-                    systemImage: "envelope.badge.person.crop",
-                    isLoading: authStore.isSubmitting,
-                    isDisabled: isVerificationLoginDisabled
-                ) {
-                    focusedField = nil
-                    QiheKeyboard.dismiss()
-                    if authStore.showVerificationCode {
-                        Task {
-                            await authStore.verifyCode(
-                                email: emailOrPhone,
-                                code: authStore.verificationCode
-                            )
-                        }
-                    } else {
-                        Task {
-                            await authStore.sendVerificationCode(email: emailOrPhone)
-                        }
-                    }
-                }
-            }
-
-            Divider()
-                .overlay(QiheColor.line)
-
-            // 旧密码登录入口（默认隐藏，点击展开）
-            if authStore.showPasswordLogin {
-                legacyPasswordLogin
-            } else {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.22)) {
-                        authStore.showPasswordLogin = true
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "key")
-                            .font(.system(size: 12))
-                        Text("使用密码登录")
-                            .font(QiheFont.caption(size: 12))
-                    }
-                    .foregroundStyle(QiheColor.muted)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 32)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(18)
-        .profileSurface(cornerRadius: 18)
-    }
-
-    @ViewBuilder
-    private var sendCodeButtonBackground: some View {
-        if isSendCodeDisabled {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(QiheColor.neutral300)
-        } else {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(QiheColor.primaryGradient)
-                .shadow(color: QiheColor.shadowBlue.opacity(0.7), radius: 10, x: 0, y: 4)
-        }
-    }
-
-    private var emailFieldLayout: AnyLayout {
-        if dynamicTypeSize.isAccessibilitySize {
-            AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-        } else {
-            AnyLayout(HStackLayout(spacing: 10))
-        }
-    }
-
-    private var normalizedEmail: String {
-        emailOrPhone.trimmedForInput.lowercased()
-    }
-
-    private var isEmailValid: Bool {
-        let parts = normalizedEmail.split(separator: "@", omittingEmptySubsequences: false)
-        guard parts.count == 2 else { return false }
-        let localPart = parts[0]
-        guard !localPart.isEmpty,
-              !localPart.hasPrefix("."),
-              !localPart.hasSuffix("."),
-              !localPart.contains("..") else {
-            return false
-        }
-
-        return normalizedEmail.range(
-            of: #"^[A-Z0-9._%+-]+@(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,63}$"#,
-            options: [.regularExpression, .caseInsensitive]
-        ) != nil
-    }
-
-    private var isVerificationCodeValid: Bool {
-        let code = authStore.verificationCode.trimmedForInput
-        return code.count == 6 && code.allSatisfy { "0123456789".contains($0) }
-    }
-
-    private var isSendCodeDisabled: Bool {
-        !isEmailValid || authStore.codeCountdown > 0 || authStore.isSendingCode
-    }
-
-    private var isVerificationLoginDisabled: Bool {
-        if authStore.isSubmitting || !isEmailValid {
-            return true
-        }
-        if authStore.showVerificationCode {
-            return !isVerificationCodeValid
-        }
-        return authStore.isSendingCode
-    }
-
-    // MARK: - 旧密码登录（保留，默认隐藏）
-
-    private var legacyPasswordLogin: some View {
         VStack(alignment: .leading, spacing: 16) {
             Picker("账号操作", selection: Binding(
                 get: { authStore.mode },
@@ -731,7 +508,7 @@ struct ProfileView: View {
                         Image(systemName: "checkmark.circle")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(QiheColor.pine)
-                        Text("注册无需验证码。")
+                        Text("注册无需验证码，完成后会自动登录。")
                             .font(QiheFont.caption(size: 12))
                             .foregroundStyle(QiheColor.muted)
                     }
@@ -758,26 +535,9 @@ struct ProfileView: View {
                     }
                 }
             }
-
-            Button {
-                withAnimation(.easeInOut(duration: 0.22)) {
-                    authStore.showPasswordLogin = false
-                    authStore.message = nil
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "envelope")
-                        .font(.system(size: 12))
-                    Text("使用验证码登录")
-                        .font(QiheFont.caption(size: 12))
-                }
-                .foregroundStyle(QiheColor.muted)
-                .frame(maxWidth: .infinity)
-                .frame(height: 32)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
         }
+        .padding(18)
+        .profileSurface(cornerRadius: 18)
     }
 
     private func statusMessage(_ message: String) -> some View {

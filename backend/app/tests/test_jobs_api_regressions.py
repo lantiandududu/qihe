@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.main import create_app
 from app.models.contracts import ContractBlock, ContractSource, GenerateResult
 from app.services import db
-from app.services.billing.quota import CREDIT_COST_GENERATE, deduct_credits, get_balance
+from app.services.billing.quota import CREDIT_COST_GENERATE, CREDIT_NEW_USER_BONUS, deduct_credits, get_balance
 from app.services.files import storage
 from app.services.jobs import store as job_store
 from app.services.jobs.runner import execute_job
@@ -152,7 +152,7 @@ def test_logged_in_user_can_create_and_poll_succeeded_job(
             (created["job_id"],),
         ).fetchone()[0]
     assert deductions == 1
-    assert get_balance(user_id) == 10 - CREDIT_COST_GENERATE
+    assert get_balance(user_id) == CREDIT_NEW_USER_BONUS - CREDIT_COST_GENERATE
 
 
 def test_job_status_is_isolated_between_users(tmp_path: Path, monkeypatch) -> None:
@@ -225,8 +225,8 @@ def test_deduct_credits_is_idempotent_for_job_id(tmp_path: Path, monkeypatch) ->
     first_balance = deduct_credits(user_id, 3, "contract_generate", job_id="job_idempotent")
     second_balance = deduct_credits(user_id, 3, "contract_generate", job_id="job_idempotent")
 
-    assert first_balance == 7
-    assert second_balance == 7
+    assert first_balance == CREDIT_NEW_USER_BONUS - 3
+    assert second_balance == CREDIT_NEW_USER_BONUS - 3
     with db.connect() as conn:
         rows = conn.execute(
             "SELECT amount FROM credit_transactions WHERE job_id = ?",

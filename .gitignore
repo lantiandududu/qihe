@@ -45,3 +45,6 @@ ios/**/*.xcuserstate
 # IDE
 .idea/
 .vscode/
+
+# Local QA and deployment scratch files
+/work/

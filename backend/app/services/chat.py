@@ -79,7 +79,7 @@ async def build_chat_response(request: ChatRequest, provider: LLMProvider | None
         reply = await llm.chat(_chat_messages(request))
     except Exception:
         reply = (
-            "我是小契，契合产品内的 AI 合同助手。"
+            "我是小岚，岚契产品内的 AI 合同助手。"
             "我可以帮你梳理合同问题、准备审查材料，或进入合同生成流程。"
             "涉及审查或起草时，我会以 AI 辅助方式处理，不构成法律意见。"
         )
@@ -132,7 +132,7 @@ def _normalize_intent_response(data: dict[str, Any]) -> ChatResponse:
         )
 
     if intent == "chat" and response_type == "chat":
-        return ChatResponse(type="chat", intent="chat", reply=reply or "我是小契，可以帮你梳理合同相关问题。")
+        return ChatResponse(type="chat", intent="chat", reply=reply or "我是小岚，可以帮你梳理合同相关问题。")
 
     return _need_input_response(reply or "你想让我审查已有合同，还是帮你生成合同草案？")
 
@@ -147,7 +147,7 @@ def _keyword_intent_response(text: str) -> ChatResponse:
         return ChatResponse(
             type="chat",
             intent="chat",
-            reply="我是小契，可以先解释合同相关概念或流程；如果你要审查或起草，也可以直接告诉我。",
+            reply="我是小岚，可以先解释合同相关概念或流程；如果你要审查或起草，也可以直接告诉我。",
         )
 
     is_review_follow_up = any(keyword in text for keyword in REVIEW_RESULT_CONTEXT_KEYWORDS) and any(
@@ -158,7 +158,7 @@ def _keyword_intent_response(text: str) -> ChatResponse:
         return ChatResponse(
             type="chat",
             intent="chat",
-            reply="我是小契，可以继续解释审查结果、修改思路和沟通要点；如果你要重新审查或生成完整合同，也可以直接说明。",
+            reply="我是小岚，可以继续解释审查结果、修改思路和沟通要点；如果你要重新审查或生成完整合同，也可以直接说明。",
         )
 
     if has_review and not has_generate:
@@ -183,7 +183,7 @@ def _keyword_intent_response(text: str) -> ChatResponse:
         return ChatResponse(
             type="chat",
             intent="chat",
-            reply="我是小契，可以帮你分析合同内容；如果你要生成新合同，请直接说明合同类型和关键条件。",
+            reply="我是小岚，可以帮你分析合同内容；如果你要生成新合同，请直接说明合同类型和关键条件。",
         )
     if has_contract_object:
         return _need_input_response("你想让我审查已有合同，还是帮你生成合同草案？")
@@ -191,7 +191,7 @@ def _keyword_intent_response(text: str) -> ChatResponse:
     return ChatResponse(
         type="chat",
         intent="chat",
-        reply="我是小契，可以帮你做合同审查和合同生成。你可以直接说明需求，或上传 PDF、DOCX、TXT 合同文件。",
+        reply="我是小岚，可以帮你做合同审查和合同生成。你可以直接说明需求，或上传 PDF、DOCX、TXT 合同文件。",
     )
 
 

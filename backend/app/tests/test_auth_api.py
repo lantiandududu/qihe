@@ -21,7 +21,7 @@ def client(tmp_path, monkeypatch) -> TestClient:
 
 
 def _auth_base(client: TestClient) -> str:
-    route_paths = {getattr(route, "path", "") for route in client.app.routes}
+    route_paths = set(client.app.openapi().get("paths", {}))
     for base in AUTH_BASE_CANDIDATES:
         if f"{base}/register" in route_paths and f"{base}/login" in route_paths and f"{base}/me" in route_paths:
             return base
@@ -162,3 +162,34 @@ def test_core_contract_api_requires_login(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["type"] == "generate_result"
+
+
+def test_production_auth_fails_closed_without_allowlist(client: TestClient, monkeypatch) -> None:
+    base = _auth_base(client)
+    credentials = _new_credentials()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "auth_allowed_emails", "")
+
+    register_response = _register(client, base, credentials)
+
+    assert register_response.status_code == 403
+    assert register_response.json()["error"]["code"] == "account_not_allowed"
+
+
+def test_production_auth_accepts_only_allowlisted_account(client: TestClient, monkeypatch) -> None:
+    base = _auth_base(client)
+    credentials = _new_credentials()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "auth_allowed_emails", credentials["email"].upper())
+
+    register_response = _register(client, base, credentials)
+    assert register_response.status_code == 200
+
+    token = _extract_token(register_response.json())
+    me_response = client.get(f"{base}/me", headers={"Authorization": f"Bearer {token}"})
+    assert me_response.status_code == 200
+
+    monkeypatch.setattr(settings, "auth_allowed_emails", "someone-else@example.com")
+    denied_response = client.get(f"{base}/me", headers={"Authorization": f"Bearer {token}"})
+    assert denied_response.status_code == 403
+    assert denied_response.json()["error"]["code"] == "account_not_allowed"

@@ -10,7 +10,7 @@ from app.services.db import connect
 # ── Credit costs (MVP) ──
 CREDIT_COST_REVIEW = 2
 CREDIT_COST_GENERATE = 3
-CREDIT_NEW_USER_BONUS = 10
+CREDIT_NEW_USER_BONUS = 100_000
 
 
 def ensure_user_credits(user_id: int) -> int:

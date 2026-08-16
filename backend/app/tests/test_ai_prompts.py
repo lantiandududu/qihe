@@ -300,8 +300,8 @@ def test_prompts_describe_metadata_and_review_anchor_fields() -> None:
     generate_prompt = open("app/prompts/generate.md", encoding="utf-8").read()
     intent_prompt = open("app/prompts/intent.md", encoding="utf-8").read()
 
-    assert "小契" in chat_prompt
-    assert "契合产品内的 AI 合同助手" in chat_prompt
+    assert "小岚" in chat_prompt
+    assert "岚契产品内的 AI 合同助手" in chat_prompt
     assert "不要直接输出审查报告" in chat_prompt
     assert "不要直接输出完整草案" in chat_prompt
     for field in ("clause_id", "clause_title", "original_excerpt", "start_offset", "end_offset"):

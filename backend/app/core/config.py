@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     auth_db_path: str = Field(default="", validation_alias="AUTH_DB_PATH")
     jwt_secret: str = ""
     jwt_expires_minutes: int = 60 * 24 * 7
+    # Comma-separated account allowlist. Production auth fails closed when empty.
+    auth_allowed_emails: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

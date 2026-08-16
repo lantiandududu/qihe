@@ -12,7 +12,7 @@ final class StoredHistoryRecord {
     var updatedAt: Date
     @Attribute(.externalStorage) var payloadData: Data
 
-    init(record: HistoryRecord, encoder: JSONEncoder) {
+    init(record: HistoryRecord, payloadData: Data) {
         id = record.id
         typeRaw = record.type.rawValue
         title = record.title
@@ -20,17 +20,17 @@ final class StoredHistoryRecord {
         preview = record.preview
         createdAt = record.createdAt
         updatedAt = record.updatedAt
-        payloadData = (try? encoder.encode(record)) ?? Data()
+        self.payloadData = payloadData
     }
 
-    func update(with record: HistoryRecord, encoder: JSONEncoder) {
+    func update(with record: HistoryRecord, payloadData: Data) {
         typeRaw = record.type.rawValue
         title = record.title
         subtitle = record.subtitle
         preview = record.preview
         createdAt = record.createdAt
         updatedAt = record.updatedAt
-        payloadData = (try? encoder.encode(record)) ?? Data()
+        self.payloadData = payloadData
     }
 
     func decodedRecord(decoder: JSONDecoder) -> HistoryRecord? {
@@ -129,13 +129,28 @@ final class HistoryStore: ObservableObject {
     }
 
     private func upsert(_ record: HistoryRecord) {
+        // The result page must not depend on an immediate SwiftData round-trip.
+        // Keep the freshly generated record in memory first, then persist it.
+        records.removeAll { $0.id == record.id }
+        records.append(record)
+        records.sort { $0.updatedAt > $1.updatedAt }
+
+        let payloadData: Data
+        do {
+            payloadData = try Self.encoder.encode(record)
+        } catch {
+            #if DEBUG
+            print("HistoryStore encode failed: \(error)")
+            #endif
+            return
+        }
+
         if let entity = fetchEntities().first(where: { $0.id == record.id }) {
-            entity.update(with: record, encoder: Self.encoder)
+            entity.update(with: record, payloadData: payloadData)
         } else {
-            context.insert(StoredHistoryRecord(record: record, encoder: Self.encoder))
+            context.insert(StoredHistoryRecord(record: record, payloadData: payloadData))
         }
         saveContext()
-        load()
     }
 
     private func load() {
@@ -156,17 +171,36 @@ final class HistoryStore: ObservableObject {
         do {
             try context.save()
         } catch {
-            // Local history must not crash the app; the current UI state can still continue.
+            #if DEBUG
+            print("HistoryStore save failed: \(error)")
+            #endif
         }
     }
 
     private static func makeContainer() -> ModelContainer {
+        let schema = Schema([StoredHistoryRecord.self])
+        let configuration = ModelConfiguration(
+            "LantianLawHistory",
+            schema: schema,
+            url: storeURL,
+            cloudKitDatabase: .none
+        )
+
         do {
-            return try ModelContainer(for: StoredHistoryRecord.self)
+            return try ModelContainer(for: schema, configurations: [configuration])
         } catch {
+            #if DEBUG
+            print("HistoryStore persistent container failed: \(error)")
+            #endif
             let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
             return try! ModelContainer(for: StoredHistoryRecord.self, configurations: configuration)
         }
+    }
+
+    private static var storeURL: URL {
+        FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LantianLawHistory-v1.store")
     }
 
     private static let encoder: JSONEncoder = {

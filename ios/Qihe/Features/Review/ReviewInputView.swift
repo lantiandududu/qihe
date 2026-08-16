@@ -469,7 +469,7 @@ struct ReviewInputView: View {
             }
 
             if !isRunning {
-                Text("小契会按你的立场讲清重点，并给出可采用的修改方案")
+                Text("小岚会按你的立场讲清重点，并给出可采用的修改方案")
                     .font(QiheFont.caption(size: 11))
                     .foregroundStyle(QiheColor.muted)
                     .multilineTextAlignment(.center)
@@ -1379,7 +1379,7 @@ struct ContractProgressView: View {
     private var titleText: String {
         switch visualState {
         case .running:
-            return mode == .review ? "小契正在认真看合同" : "小契正在整理合同草案"
+            return mode == .review ? "小岚正在认真看合同" : "小岚正在整理合同草案"
         case .succeeded:
             return mode == .review ? "审查完成" : "合同草案已生成"
         case .failed:

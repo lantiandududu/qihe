@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>契合</string>
+	<string>岚契</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,9 +28,9 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>契合需要连接本机或局域网内的后端服务进行调试。</string>
+	<string>岚契需要连接本机或局域网内的后端服务进行调试。</string>
 	<key>QIHE_API_BASE_URL</key>
-	<string></string>
+	<string>$(QIHE_API_BASE_URL)</string>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

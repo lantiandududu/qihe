@@ -15,7 +15,9 @@ enum AppEnvironment {
         return URL(string: defaultAPIBaseURLString)!
     }
 
-    static let defaultAPIBaseURLString = "https://api.qihe1.xyz"
+    // Public source builds fail closed until a developer supplies their own backend.
+    // The production URL is injected at build time and is never committed here.
+    static let defaultAPIBaseURLString = "https://api.example.invalid"
 
     private static func url(from value: String) -> URL? {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)

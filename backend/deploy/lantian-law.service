@@ -1,0 +1,23 @@
+[Unit]
+Description=Lanqi FastAPI backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=admin
+Group=admin
+WorkingDirectory=/var/lib/lantian-law
+EnvironmentFile=/etc/lantian-law/backend.env
+ExecStart=/srv/lantian-law/venv/bin/uvicorn --app-dir /srv/lantian-law/current/backend app.main:app --host 127.0.0.1 --port 8011 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lantian-law
+
+[Install]
+WantedBy=multi-user.target

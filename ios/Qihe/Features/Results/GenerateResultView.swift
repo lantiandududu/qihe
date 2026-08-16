@@ -106,7 +106,7 @@ struct GenerateResultView: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
 
-                Text(payload.attachment?.filename ?? "契合起草 · 参照《民法典》合同编体例")
+                Text(payload.attachment?.filename ?? "岚契起草 · 参照《民法典》合同编体例")
                     .font(QiheFont.caption(size: 11))
                     .foregroundStyle(QiheColor.muted)
                     .lineLimit(1)
@@ -151,7 +151,7 @@ struct GenerateResultView: View {
                     .minimumScaleFactor(0.82)
                     .frame(maxWidth: .infinity)
 
-                Text("草案 · 契合起草 · 参照《民法典》合同编体例")
+                Text("草案 · 岚契起草 · 参照《民法典》合同编体例")
                     .font(QiheFont.caption(size: 10, weight: .medium))
                     .foregroundStyle(QiheColor.muted)
                     .multilineTextAlignment(.center)

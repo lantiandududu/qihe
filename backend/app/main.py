@@ -7,7 +7,7 @@ from app.core.errors import http_exception_handler, validation_exception_handler
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Qihe Backend", version="0.1.0")
+    app = FastAPI(title="岚契后端", version="0.1.0")
 
     app.include_router(health.router)
     app.include_router(auth.router)

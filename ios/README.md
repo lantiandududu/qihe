@@ -1,4 +1,4 @@
-# 契合 iOS
+# 岚契 iOS
 
 SwiftUI iPhone App 工程。
 
@@ -50,13 +50,13 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
 iOS App 的 API Base 按以下优先级读取：
 
 1. Xcode Scheme 或运行环境里的 `QIHE_API_BASE_URL`
-2. `Info.plist` 里的 `QIHE_API_BASE_URL`
-3. 代码默认值 `https://api.qihe1.xyz`
+2. 构建时写入 `Info.plist` 的 `QIHE_API_BASE_URL`
+3. 代码安全占位值 `https://api.example.invalid`
 
-仓库提交的 shared Xcode Scheme 默认注入正式 HTTPS 后端：
+公开仓库不保存作者的生产服务器地址。构建自己的 App 时显式注入后端：
 
 ```txt
-QIHE_API_BASE_URL=https://api.qihe1.xyz
+QIHE_API_BASE_URL=https://your-api.example.com
 ```
 
 这个值不要附带 `/api`，因为客户端请求路径已经包含 `/api/...`。
@@ -64,7 +64,7 @@ QIHE_API_BASE_URL=https://api.qihe1.xyz
 请求路径由客户端统一拼接为 `/api/...`，例如健康检查会访问：
 
 ```txt
-https://api.qihe1.xyz/api/health
+https://your-api.example.com/api/health
 ```
 
 本机联调前请先启动后端：
@@ -94,9 +94,11 @@ http://192.168.1.10:8010
 QIHE_API_BASE_URL=http://192.168.1.10:8010 swift build
 ```
 
+登录 token 使用 iOS Keychain 保存，不写入 `UserDefaults`。旧版本升级时会自动迁移一次并删除旧存储。
+
 ## 第一阶段真机验收重点
 
-- 首页、审查、生成、对话默认连接 `https://api.qihe1.xyz/api/...`。
+- 首页、审查、生成、对话只连接构建时显式指定的 HTTPS 后端。
 - 后端核心能力需要登录 token；未登录时 App 会引导到“我的”页，后端请求会返回 `auth_required`。
 - 首页、聊天页、审查输入页、生成输入页支持滚动、点击空白和提交后收起键盘。
 - “我的”页已接入后端 `/api/auth/register`、`/api/auth/login` 和真实 token；注册只需要邮箱、密码和可选昵称，不需要验证码。

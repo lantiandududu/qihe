@@ -27,6 +27,7 @@ class AuthError(Exception):
 
 def register_user(request: RegisterRequest) -> tuple[AuthUser, str, int]:
     _jwt_secret()
+    _assert_email_allowed(request.email)
     init_schema()
     now = _now_iso()
     password_hash = _hash_password(request.password)
@@ -51,6 +52,7 @@ def register_user(request: RegisterRequest) -> tuple[AuthUser, str, int]:
 
 def authenticate_user(request: LoginRequest) -> tuple[AuthUser, str, int]:
     _jwt_secret()
+    _assert_email_allowed(request.email)
     init_schema()
     row = _get_user_row_by_email(request.email)
     if row is None or not _verify_password(request.password, str(row["password_hash"])):
@@ -71,7 +73,9 @@ def get_user_from_token(token: str) -> AuthUser:
     row = _get_user_row_by_id(user_id)
     if row is None:
         raise AuthError("invalid_token", "登录状态无效，请重新登录", status_code=401)
-    return _row_to_user(row)
+    user = _row_to_user(row)
+    _assert_email_allowed(user.email)
+    return user
 
 
 def create_access_token(user: AuthUser) -> tuple[str, int]:
@@ -233,6 +237,7 @@ def verify_code_and_login(email: str, code: str) -> tuple[AuthUser, str, int]:
 
     If the user doesn't exist, auto-register them (code-based first login).
     """
+    _assert_email_allowed(email)
     init_schema()
 
     with connect() as conn:
@@ -343,3 +348,21 @@ def _parse_iso_to_unix(iso_str: str) -> float:
 
 def _iso_at_offset(seconds_from_now: int) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + seconds_from_now))
+
+
+def _assert_email_allowed(email: str) -> None:
+    if settings.app_env.strip().lower() not in {"prod", "production"}:
+        return
+
+    normalized = email.strip().lower()
+    allowed = {
+        item.strip().lower()
+        for item in settings.auth_allowed_emails.split(",")
+        if item.strip()
+    }
+    if not allowed or normalized not in allowed:
+        raise AuthError(
+            "account_not_allowed",
+            "当前服务器仅限受邀账号使用",
+            status_code=403,
+        )

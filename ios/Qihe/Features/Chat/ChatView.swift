@@ -90,7 +90,7 @@ struct ChatView: View {
         .safeAreaInset(edge: .bottom) {
             composer
         }
-        .navigationTitle("小契 · 智能助手")
+        .navigationTitle("小岚 · 智能助手")
         .qiheInlineNavigationTitle()
 #if os(iOS)
         .toolbarBackground(Color.white.opacity(0.74), for: .navigationBar)
@@ -627,7 +627,7 @@ private struct ChatWelcomeBubble: View {
         HStack(alignment: .top, spacing: 8) {
             QiheAssistantAvatar(size: 32)
 
-            Text("你好，我是小契。告诉我合同需求或想确认的问题，我会根据内容继续协助你。")
+            Text("你好，我是小岚。告诉我合同需求或想确认的问题，我会根据内容继续协助你。")
                 .font(QiheFont.body(size: 14))
                 .lineSpacing(3)
                 .foregroundStyle(Color(hex: 0x1F2B45))
@@ -715,7 +715,7 @@ private struct TypingIndicator: View {
                 ProgressView()
                     .tint(Color(hex: 0x2563EB))
 
-                Text("小契正在整理回复")
+                Text("小岚正在整理回复")
                     .font(QiheFont.body(size: 14, weight: .medium))
                     .foregroundStyle(Color(hex: 0x64748B))
             }

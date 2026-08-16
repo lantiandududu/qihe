@@ -15,16 +15,22 @@ struct QiheLogoMark: View {
     let size: CGFloat
 
     var body: some View {
-        Image("QiheLogo")
+        Image("LanqiLogo")
             .resizable()
             .renderingMode(.original)
             .scaledToFit()
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                    .stroke(QiheColor.neutral0.opacity(0.52), lineWidth: max(0.8, size * 0.024))
+            }
+            .shadow(color: QiheColor.shadowBlue.opacity(0.45), radius: size * 0.14, x: 0, y: size * 0.06)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
-/// 契合产品内的 AI 合同助手“小契”。
+/// 岚契产品内的 AI 合同助手“小岚”。
 ///
 /// 这是没有正式角色素材时的可替换占位组件。它使用抽象对话符号，
 /// 与 `QiheLogoMark` 的品牌职责保持分离，也不使用盾牌图形。
@@ -85,7 +91,7 @@ struct QiheBrandLockup: View {
             QiheLogoMark(size: markSize)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("契合")
+                Text("岚契")
                     .font(QiheFont.h2(size: titleSize, weight: .bold))
                     .foregroundStyle(QiheColor.ink)
                     .lineLimit(1)
@@ -97,7 +103,7 @@ struct QiheBrandLockup: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("契合")
+        .accessibilityLabel("岚契")
     }
 }
 

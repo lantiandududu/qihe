@@ -1,0 +1,6 @@
+your-domain.example {
+	encode zstd gzip
+	handle_path /lanqi/* {
+		reverse_proxy 127.0.0.1:8011
+	}
+}

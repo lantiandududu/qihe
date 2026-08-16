@@ -66,7 +66,7 @@ async def export_word(
     _current_user: AuthUser = Depends(require_current_user),
 ) -> Response:
     content = export_contract_word(request)
-    filename = f"{request.title or '契合导出'}.docx"
+    filename = f"{request.title or '岚契导出'}.docx"
     encoded_filename = quote(filename)
     return Response(
         content=content,

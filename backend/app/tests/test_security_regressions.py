@@ -10,7 +10,7 @@ from app.main import create_app
 from app.services import db
 from app.services import auth as auth_service
 from app.services.billing import activation
-from app.services.billing.quota import CREDIT_COST_REVIEW, deduct_credits, get_balance
+from app.services.billing.quota import CREDIT_COST_REVIEW, CREDIT_NEW_USER_BONUS, deduct_credits, get_balance
 from app.services.files import storage
 from app.services.jobs import store as job_store
 from app.services.jobs.runner import execute_job
@@ -176,7 +176,7 @@ def test_job_runner_uses_persisted_file_id_perspective_and_owner(
     assert job is not None
     assert job["status"] == "succeeded"
     assert job["result"]["source"]["file_id"] == file_id
-    assert get_balance(user_id) == 10 - CREDIT_COST_REVIEW
+    assert get_balance(user_id) == CREDIT_NEW_USER_BONUS - CREDIT_COST_REVIEW
 
 
 def test_review_job_perspective_metadata_is_persisted(
@@ -236,7 +236,7 @@ def test_deduct_credits_does_not_overdraw_balance(tmp_path: Path, monkeypatch) -
     _configure_isolated_backend(tmp_path, monkeypatch)
     user_id = _insert_user("atomic-deduct@example.com")
 
-    assert deduct_credits(user_id, 10, "test_full_spend") == 0
+    assert deduct_credits(user_id, CREDIT_NEW_USER_BONUS, "test_full_spend") == 0
     with pytest.raises(ValueError, match="insufficient_credits"):
         deduct_credits(user_id, 1, "test_over_spend")
 
@@ -278,7 +278,7 @@ def test_activation_code_redeem_is_not_double_credited(
 
     credits, balance = activation.redeem_code(code, first_user_id)
     assert credits == 5
-    assert balance == 15
+    assert balance == CREDIT_NEW_USER_BONUS + 5
     with pytest.raises(ValueError, match="activation_code_already_redeemed"):
         activation.redeem_code(code, second_user_id)
 
